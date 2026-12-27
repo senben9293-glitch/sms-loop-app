@@ -15,6 +15,7 @@ public class BootReceiver extends BroadcastReceiver {
             } else {
                 context.startService(i);
             }
+            MainActivity.scheduleAlarm(context);
         }
     }
 }

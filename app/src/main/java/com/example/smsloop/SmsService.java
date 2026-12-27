@@ -24,7 +24,7 @@ public class SmsService extends Service {
     private static final String MESSAGE_TEXT = "Merhaba, bu otomatik bir mesajdır.";
     // ===============================
 
-    private static final long INTERVAL_MINUTES = 5;
+    private static final long INTERVAL_MINUTES = 1;
     private static final String CHANNEL_ID = "sms_loop_channel";
     private ScheduledExecutorService executor;
 

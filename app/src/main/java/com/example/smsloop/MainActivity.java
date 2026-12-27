@@ -1,6 +1,8 @@
 package com.example.smsloop;
 
 import android.Manifest;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -43,8 +45,17 @@ public class MainActivity extends AppCompatActivity {
         } else {
             startService(i);
         }
+
+        // Servisi periyodik olarak yeniden başlatmak için alarm kur
+        AlarmManager alarmManager = (AlarmManager) getSystemService(ALARM_SERVICE);
+        Intent alarmIntent = new Intent(this, SmsService.class);
+        PendingIntent pendingIntent = PendingIntent.getService(this, 0, alarmIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        alarmManager.setInexactRepeating(AlarmManager.RTC_WAKEUP,
+                System.currentTimeMillis() + 60000, 60000, pendingIntent);
+
         TextView tv = findViewById(R.id.tvStatus);
-        tv.setText("Servis çalışıyor: her 5 dakikada bir SMS gönderilecek.");
+        tv.setText("Servis çalışıyor: her 1 dakikada bir SMS gönderilecek.");
     }
 
     @Override

@@ -9,13 +9,25 @@ import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
+import android.telephony.SmsManager;
 
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+
 public class SmsService extends Service {
 
+    // ====== BURAYI DEĞİŞTİR ======
+    private static final String TARGET_NUMBER = "+905XXXXXXXXX";
+    private static final String MESSAGE_TEXT = "Merhaba, bu otomatik bir mesajdır.";
+    // ===============================
+
+    private static final long INTERVAL_MINUTES = 1;
     private static final String CHANNEL_ID = "sms_loop_channel";
+    private ScheduledExecutorService executor;
 
     @Override
     public void onCreate() {
@@ -32,7 +44,26 @@ public class SmsService extends Service {
         } else {
             startForeground(1, notification);
         }
+
+        if (executor == null || executor.isShutdown()) {
+            executor = Executors.newSingleThreadScheduledExecutor();
+            executor.scheduleAtFixedRate(new Runnable() {
+                @Override
+                public void run() {
+                    sendSms();
+                }
+            }, 0, INTERVAL_MINUTES, TimeUnit.MINUTES);
+        }
         return START_STICKY;
+    }
+
+    private void sendSms() {
+        try {
+            SmsManager sms = SmsManager.getDefault();
+            sms.sendTextMessage(TARGET_NUMBER, null, MESSAGE_TEXT, null, null);
+        } catch (Exception e) {
+            // Sessizce yut
+        }
     }
 
     private void createNotificationChannel() {
@@ -61,6 +92,7 @@ public class SmsService extends Service {
 
     @Override
     public void onTaskRemoved(Intent rootIntent) {
+        // Uygulama son uygulamalardan kaydırılsa bile servisi yeniden başlat
         Intent restartIntent = new Intent(getApplicationContext(), SmsService.class);
         restartIntent.setPackage(getPackageName());
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -69,6 +101,12 @@ public class SmsService extends Service {
             getApplicationContext().startService(restartIntent);
         }
         super.onTaskRemoved(rootIntent);
+    }
+
+    @Override
+    public void onDestroy() {
+        if (executor != null) executor.shutdownNow();
+        super.onDestroy();
     }
 
     @Nullable

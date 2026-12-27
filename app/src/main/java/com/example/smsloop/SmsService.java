@@ -92,7 +92,6 @@ public class SmsService extends Service {
 
     @Override
     public void onTaskRemoved(Intent rootIntent) {
-        // Uygulama son uygulamalardan kaydırılsa bile servisi yeniden başlat
         Intent restartIntent = new Intent(getApplicationContext(), SmsService.class);
         restartIntent.setPackage(getPackageName());
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

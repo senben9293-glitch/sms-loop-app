@@ -6,8 +6,10 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -31,7 +33,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void requestPermissionsIfNeeded() {
-        // Önce bildirim izni (Android 13+)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                     != PackageManager.PERMISSION_GRANTED) {
@@ -40,17 +41,27 @@ public class MainActivity extends AppCompatActivity {
                 return;
             }
         }
-        // Sonra SMS izni
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS)
                 != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this,
                     new String[]{Manifest.permission.SEND_SMS}, REQ_SMS);
             return;
         }
-        startSmsService();
+        startEverything();
     }
 
-    private void startSmsService() {
+    private void startEverything() {
+        // 1. Alarm izni kontrolü (Android 12+)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+            if (!am.canScheduleExactAlarms()) {
+                Intent i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+                i.setData(Uri.parse("package:" + getPackageName()));
+                startActivity(i);
+            }
+        }
+
+        // 2. Servisi başlat (bildirim için)
         Intent i = new Intent(this, SmsService.class);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(i);
@@ -58,10 +69,11 @@ public class MainActivity extends AppCompatActivity {
             startService(i);
         }
 
+        // 3. İlk alarmı kur
         scheduleAlarm(this);
 
         TextView tv = findViewById(R.id.tvStatus);
-        tv.setText("Servis çalışıyor: her 1 dakikada bir SMS gönderilecek.");
+        tv.setText("Çalışıyor: her 1 dakikada bir SMS gönderilecek.");
     }
 
     public static void scheduleAlarm(Context context) {
@@ -87,7 +99,7 @@ public class MainActivity extends AppCompatActivity {
             requestPermissionsIfNeeded();
         } else if (requestCode == REQ_SMS) {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                startSmsService();
+                startEverything();
             } else {
                 TextView tv = findViewById(R.id.tvStatus);
                 tv.setText("SMS izni verilmedi. Uygulama çalışamaz.");

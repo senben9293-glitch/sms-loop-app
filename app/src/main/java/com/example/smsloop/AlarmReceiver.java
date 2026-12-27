@@ -15,7 +15,6 @@ public class AlarmReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        // SMS gönder
         try {
             SmsManager sms = SmsManager.getDefault();
             sms.sendTextMessage(TARGET_NUMBER, null, MESSAGE_TEXT, null, null);
@@ -23,7 +22,6 @@ public class AlarmReceiver extends BroadcastReceiver {
             // Sessizce yut
         }
 
-        // Servis çalışmıyorsa tekrar başlat
         Intent serviceIntent = new Intent(context, SmsService.class);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             context.startForegroundService(serviceIntent);
@@ -31,7 +29,6 @@ public class AlarmReceiver extends BroadcastReceiver {
             context.startService(serviceIntent);
         }
 
-        // Bir sonraki alarmı kur (60 saniye sonra)
         MainActivity.scheduleAlarm(context);
     }
 }

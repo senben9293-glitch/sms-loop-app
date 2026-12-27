@@ -1,0 +1,88 @@
+package com.example.smsloop;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.Service;
+import android.content.Intent;
+import android.os.Build;
+import android.os.IBinder;
+import android.telephony.SmsManager;
+
+import androidx.annotation.Nullable;
+import androidx.core.app.NotificationCompat;
+
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+
+public class SmsService extends Service {
+
+    // ====== BURAYI DEĞİŞTİR ======
+    private static final String TARGET_NUMBER = "+905XXXXXXXXX";
+    private static final String MESSAGE_TEXT = "Merhaba, bu otomatik bir mesajdır.";
+    // ===============================
+
+    private static final long INTERVAL_MINUTES = 5;
+    private static final String CHANNEL_ID = "sms_loop_channel";
+    private ScheduledExecutorService executor;
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        createNotificationChannel();
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        startForeground(1, buildNotification());
+        if (executor == null || executor.isShutdown()) {
+            executor = Executors.newSingleThreadScheduledExecutor();
+            executor.scheduleAtFixedRate(new Runnable() {
+                @Override
+                public void run() {
+                    sendSms();
+                }
+            }, 0, INTERVAL_MINUTES, TimeUnit.MINUTES);
+        }
+        return START_STICKY;
+    }
+
+    private void sendSms() {
+        try {
+            SmsManager sms = SmsManager.getDefault();
+            sms.sendTextMessage(TARGET_NUMBER, null, MESSAGE_TEXT, null, null);
+        } catch (Exception e) {
+            // Sessizce yut, uygulama çökmesin
+        }
+    }
+
+    private void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel ch = new NotificationChannel(
+                    CHANNEL_ID, "SMS Loop", NotificationManager.IMPORTANCE_LOW);
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            nm.createNotificationChannel(ch);
+        }
+    }
+
+    private Notification buildNotification() {
+        return new NotificationCompat.Builder(this, CHANNEL_ID)
+                .setContentTitle("SMS Loop çalışıyor")
+                .setContentText("Her 5 dakikada bir SMS gönderiliyor")
+                .setSmallIcon(android.R.drawable.ic_dialog_email)
+                .build();
+    }
+
+    @Override
+    public void onDestroy() {
+        if (executor != null) executor.shutdownNow();
+        super.onDestroy();
+    }
+
+    @Nullable
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+}

@@ -52,11 +52,23 @@ public class SmsService extends Service {
 
         return new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setContentTitle("SMS Loop aktif")
-                .setContentText("SMS gönderimi aktif")
+                .setContentText("Her 1 dakikada bir SMS gönderiliyor")
                 .setSmallIcon(android.R.drawable.ic_dialog_email)
                 .setOngoing(true)
                 .setContentIntent(openPending)
                 .build();
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        Intent restartIntent = new Intent(getApplicationContext(), SmsService.class);
+        restartIntent.setPackage(getPackageName());
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            getApplicationContext().startForegroundService(restartIntent);
+        } else {
+            getApplicationContext().startService(restartIntent);
+        }
+        super.onTaskRemoved(rootIntent);
     }
 
     @Nullable

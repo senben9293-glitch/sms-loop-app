@@ -24,7 +24,7 @@ public class SmsService extends Service {
     private static final String MESSAGE_TEXT = "Merhaba, bu otomatik bir mesajdır.";
     // ===============================
 
-    private static final long INTERVAL_MINUTES = 1;
+    private static final long INTERVAL_MINUTES = 1; // Test için 1, normalde 5 yap
     private static final String CHANNEL_ID = "sms_loop_channel";
     private ScheduledExecutorService executor;
 
@@ -77,9 +77,23 @@ public class SmsService extends Service {
     private Notification buildNotification() {
         return new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setContentTitle("SMS Loop çalışıyor")
-                .setContentText("Her 5 dakikada bir SMS gönderiliyor")
+                .setContentText("Her 1 dakikada bir SMS gönderiliyor")
                 .setSmallIcon(android.R.drawable.ic_dialog_email)
+                .setOngoing(true)
                 .build();
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        // Uygulama son uygulamalardan kaydırılsa bile servisi yeniden başlat
+        Intent restartIntent = new Intent(getApplicationContext(), SmsService.class);
+        restartIntent.setPackage(getPackageName());
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            getApplicationContext().startForegroundService(restartIntent);
+        } else {
+            getApplicationContext().startService(restartIntent);
+        }
+        super.onTaskRemoved(rootIntent);
     }
 
     @Override

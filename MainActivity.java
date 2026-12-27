@@ -14,7 +14,6 @@ import androidx.core.content.ContextCompat;
 public class MainActivity extends AppCompatActivity {
 
     private static final int REQ_SMS = 100;
-    private static final int REQ_NOTIF = 101;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -24,17 +23,17 @@ public class MainActivity extends AppCompatActivity {
         TextView tv = findViewById(R.id.tvStatus);
         tv.setText("SMS izni isteniyor...");
 
-        requestPermissionsIfNeeded();
+        requestSmsPermissionIfNeeded();
     }
 
-    private void requestPermissionsIfNeeded() {
+    private void requestSmsPermissionIfNeeded() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS)
                 != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this,
                     new String[]{Manifest.permission.SEND_SMS}, REQ_SMS);
-            return;
+        } else {
+            startSmsService();
         }
-        startSmsService();
     }
 
     private void startSmsService() {

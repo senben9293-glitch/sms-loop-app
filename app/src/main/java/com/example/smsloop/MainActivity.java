@@ -51,7 +51,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void startEverything() {
-        // 1. Alarm izni kontrolü (Android 12+)
+        // Alarm izni yoksa ayarlara yönlendir
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
             if (!am.canScheduleExactAlarms()) {
@@ -61,7 +61,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
-        // 2. Servisi başlat (bildirim için)
+        // Servisi başlat (hemen ilk SMS'i atar, 1 dakikada bir tekrarlar)
         Intent i = new Intent(this, SmsService.class);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(i);
@@ -69,7 +69,7 @@ public class MainActivity extends AppCompatActivity {
             startService(i);
         }
 
-        // 3. İlk alarmı kur
+        // Yedek alarmı kur
         scheduleAlarm(this);
 
         TextView tv = findViewById(R.id.tvStatus);

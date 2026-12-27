@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat;
 public class MainActivity extends AppCompatActivity {
 
     private static final int REQ_SMS = 100;
+    private static final int REQ_NOTIF = 101;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -24,19 +25,29 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         TextView tv = findViewById(R.id.tvStatus);
-        tv.setText("SMS izni isteniyor...");
+        tv.setText("İzinler isteniyor...");
 
-        requestSmsPermissionIfNeeded();
+        requestPermissionsIfNeeded();
     }
 
-    private void requestSmsPermissionIfNeeded() {
+    private void requestPermissionsIfNeeded() {
+        // Önce bildirim izni (Android 13+)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this,
+                        new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+                return;
+            }
+        }
+        // Sonra SMS izni
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS)
                 != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this,
                     new String[]{Manifest.permission.SEND_SMS}, REQ_SMS);
-        } else {
-            startSmsService();
+            return;
         }
+        startSmsService();
     }
 
     private void startSmsService() {
@@ -59,23 +70,22 @@ public class MainActivity extends AppCompatActivity {
         PendingIntent pendingIntent = PendingIntent.getBroadcast(context, 0, alarmIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        long triggerAt = System.currentTimeMillis() + 60 * 1000; // 60 saniye sonra
+        long triggerAt = System.currentTimeMillis() + 60 * 1000;
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (alarmManager.canScheduleExactAlarms()) {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent);
-            } else {
-                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent);
-            }
-        } else {
-            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent);
-        }
+        Intent showIntent = new Intent(context, MainActivity.class);
+        PendingIntent showPendingIntent = PendingIntent.getActivity(context, 0, showIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        alarmManager.setAlarmClock(
+                new AlarmManager.AlarmClockInfo(triggerAt, showPendingIntent), pendingIntent);
     }
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == REQ_SMS) {
+        if (requestCode == REQ_NOTIF) {
+            requestPermissionsIfNeeded();
+        } else if (requestCode == REQ_SMS) {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 startSmsService();
             } else {
